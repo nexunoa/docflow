@@ -23,6 +23,9 @@ async function main() {
   const url = (process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL) as string;
   const sql = postgres(toPostgresJsUrl(url), { max: 1, prepare: false, onnotice: () => {} });
   try {
+    // 本番のビルドが2つ同時に動く（続けてマージしたとき）と、片方がデモの元データを消している間に
+    // もう片方が書き込んで失敗する。DB の準備は1つずつ行う（接続は1本なので、終わるまでこの鍵を持ち続ける）
+    await sql`select pg_advisory_lock(hashtext('docflow:deploy'))`;
     await migrate(sql);
     if (process.env.DEMO_ENABLED === "false") {
       // お客さま用の環境：見本の組織（共通のパスワードでログインできる）とデモの元データは作らない
