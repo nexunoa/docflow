@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Loader2, UserPlus } from "lucide-react";
+import { KeyRound, Loader2, UserPlus } from "lucide-react";
 import { Panel } from "@/components/common/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { addMember, updateMember } from "@/lib/actions/settings";
+import { addMember, resetMemberPassword, updateMember } from "@/lib/actions/settings";
 import { safeAction } from "@/lib/client/safe-action";
 import type { MemberRow } from "@/lib/data/settings";
 import { ROLE_LABEL, ROLES, type OrgRole } from "@/lib/domain/labels";
@@ -76,10 +76,53 @@ function AddMemberDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
   );
 }
 
+function ResetPasswordDialog({ member, onClose }: { member: MemberRow | null; onClose: () => void }) {
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const submit = async () => {
+    if (!member) return;
+    setBusy(true);
+    const res = await safeAction(() => resetMemberPassword({ userId: member.user_id, password }));
+    setBusy(false);
+    if (!res.ok) {
+      setError(res.fieldErrors?.password ?? null);
+      toast.error(res.error);
+      return;
+    }
+    toast.success(`${member.display_name}さんのパスワードを再設定しました。新しいパスワードを本人に伝えてください`);
+    setPassword("");
+    setError(null);
+    onClose();
+  };
+  return (
+    <Dialog open={!!member} onOpenChange={(o) => { if (!o) { setPassword(""); setError(null); onClose(); } }}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>パスワードを再設定</DialogTitle>
+          <DialogDescription>{member?.display_name}さんがパスワードを忘れたときに使います。今ログインしている端末からはログアウトされます。</DialogDescription>
+        </DialogHeader>
+        <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void submit(); }} noValidate>
+          <div className="grid gap-1.5">
+            <Label htmlFor="reset-password">新しいパスワード（10文字以上）</Label>
+            <Input id="reset-password" type="password" autoComplete="new-password" value={password} aria-invalid={!!error} onChange={(e) => setPassword(e.target.value)} />
+            {error && <p className="text-xs text-destructive">{error}</p>}
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={onClose}>やめる</Button>
+            <Button type="submit" variant="brand" disabled={busy}>{busy && <Loader2 className="animate-spin" aria-hidden />}再設定</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export function MembersPanel({ members, currentUserId, isDemo }: { members: MemberRow[]; currentUserId: string; isDemo: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [resetting, setResetting] = useState<MemberRow | null>(null);
   const change = async (m: MemberRow, patch: Partial<{ role: OrgRole; active: boolean }>) => {
     setBusy(m.user_id);
     const res = await safeAction(() => updateMember({ userId: m.user_id, role: patch.role ?? m.role, active: patch.active ?? m.is_active }));
@@ -112,6 +155,11 @@ export function MembersPanel({ members, currentUserId, isDemo }: { members: Memb
               <Button variant="ghost" size="sm" className="w-20 text-xs" disabled={self || isDemo || busy === m.user_id} onClick={() => void change(m, { active: !m.is_active })}>
                 {busy === m.user_id ? <Loader2 className="animate-spin" aria-hidden /> : m.is_active ? "利用停止" : "再開"}
               </Button>
+              {!self && !isDemo && !m.is_anonymous && (
+                <Button variant="ghost" size="sm" className="text-xs" onClick={() => setResetting(m)} aria-label={`${m.display_name}のパスワードを再設定`}>
+                  <KeyRound aria-hidden />パスワード
+                </Button>
+              )}
             </li>
           );
         })}
@@ -121,6 +169,7 @@ export function MembersPanel({ members, currentUserId, isDemo }: { members: Memb
         <Button variant="outline" size="sm" disabled={isDemo} onClick={() => setAdding(true)}><UserPlus aria-hidden />メンバーを追加</Button>
       </div>
       <AddMemberDialog open={adding} onOpenChange={setAdding} />
+      <ResetPasswordDialog member={resetting} onClose={() => setResetting(null)} />
     </Panel>
   );
 }
