@@ -24,9 +24,9 @@ export function PageHeader({
 }
 
 /** 画面の中の区切り（見出し＋右側のリンク） */
-export function SectionTitle({ children, action, className }: { children: React.ReactNode; action?: React.ReactNode; className?: string }) {
+export function SectionTitle({ children, action, className, id }: { children: React.ReactNode; action?: React.ReactNode; className?: string; id?: string }) {
   return (
-    <div className={cn("mb-3 flex items-center justify-between gap-2", className)}>
+    <div id={id} className={cn("mb-3 flex scroll-mt-20 items-center justify-between gap-2", className)}>
       <h2 className="text-sm font-semibold">{children}</h2>
       {action}
     </div>

@@ -6,7 +6,7 @@ import { asCurrentUser, requireUser } from "@/lib/auth";
 import { listMembers, usageThisMonth } from "@/lib/data/settings";
 import { can, ROLE_LABEL } from "@/lib/domain/labels";
 import { aiEnv, serverEnv } from "@/lib/env";
-import { formatNumber, formatYen } from "@/lib/format";
+import { formatNumber, formatUntil, formatYen } from "@/lib/format";
 
 export const metadata = { title: "設定" };
 
@@ -122,6 +122,26 @@ export default async function SettingsPage() {
           </div>
         )}
         <p className="border-t px-5 py-2.5 text-xs text-muted-foreground">料金は提供元の管理画面で確認してください（この画面は回数と量の記録です）。</p>
+      </Panel>
+
+      <SectionTitle className="mt-8">ご契約</SectionTitle>
+      <Panel>
+        <dl className="divide-y px-5">
+          <Row label="利用期限">
+            {user.isDemo ? "デモ（24時間で削除）" : user.accessUntil ? `${formatUntil(user.accessUntil)} まで${user.isTrial ? "（お試し）" : ""}${user.accessOpen ? "" : "・終了しました"}` : "期限なし（ご契約中）"}
+          </Row>
+        </dl>
+      </Panel>
+
+      <SectionTitle className="mt-8" id="export-all">すべてのデータを書き出す</SectionTitle>
+      <Panel>
+        <div className="grid gap-3 px-5 py-4 text-sm">
+          <p>原本のファイル・読み取った値と確定した値・確認事項・操作の記録を、1つの ZIP にまとめてダウンロードします。利用をやめるときや、手元に控えを残したいときにお使いください（利用期限の後も書き出せます）。</p>
+          <div>
+            <a href="/api/export/all" download className="inline-flex h-9 items-center rounded-md border bg-card px-3 text-sm font-medium hover:bg-muted">ZIP をダウンロード</a>
+          </div>
+          <p className="text-xs text-muted-foreground">書類が多いと時間がかかります。CSV は UTF-8（BOM 付き）で、Excel でそのまま開けます。</p>
+        </div>
       </Panel>
     </Page>
   );

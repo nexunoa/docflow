@@ -20,7 +20,7 @@ const GROUPS = [
   { value: "edit", label: "修正・確認", actions: ["edit", "confirm_field", "unconfirm_field", "add_line", "remove_line", "change_type"] },
   { value: "accept", label: "承認・重複", actions: ["accept_issue", "reopen_issue", "duplicate_decision", "exclude", "restore"] },
   { value: "read", label: "アップロード・読取", actions: ["document.upload", "document.processed", "document.failed", "document.reprocess", "document.delete"] },
-  { value: "admin", label: "設定・メンバー", actions: ["settings.update", "member.add", "member.update"], adminOnly: true },
+  { value: "admin", label: "設定・メンバー", actions: ["settings.update", "member.add", "member.update", "member.password_reset", "member.password_change", "export.full"], adminOnly: true },
 ];
 
 function fieldName(key: string | null, line: number | null): string | null {
