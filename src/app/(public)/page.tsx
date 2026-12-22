@@ -1,8 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Logo } from "@/components/layout/logo";
 import { DemoButton } from "@/components/public/demo-buttons";
 import { Button } from "@/components/ui/button";
+import { serverEnv } from "@/lib/env";
 
 export const metadata = {
   title: { absolute: "DocFlow — 請求書・領収書・納品書の読み取りと確認" },
@@ -53,6 +55,8 @@ const FEATURES = [
 ] as const;
 
 export default function Home() {
+  // お客さま用の環境（デモなし）では紹介ページを出さず、ログインへ
+  if (!serverEnv.demoEnabled) redirect("/login");
   const before = ESTIMATE.reduce((s, r) => s + r[1], 0);
   const after = ESTIMATE.reduce((s, r) => s + r[2], 0);
   return (
