@@ -22,6 +22,13 @@ export type CurrentUser = {
   displayName: string;
   isDemo: boolean;
   isAnonymous: boolean;
+  /** 利用期限（null なら期限なし）。過ぎると書き込みはできず、閲覧と書き出しだけ */
+  accessUntil: Date | null;
+  isTrial: boolean;
+  /** 期限内か（期限なしなら true） */
+  accessOpen: boolean;
+  /** 期限までの日数（切り上げ。期限なしなら null） */
+  accessDaysLeft: number | null;
   settings: OrgSettings;
 };
 
@@ -31,9 +38,12 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   if (!session) return null;
   const rows = await asUser(session.id, (tx) => tx<{
     role: OrgRole; organization_id: string; organization_name: string; display_name: string; is_demo: boolean;
+    access_until: Date | null; is_trial: boolean; access_open: boolean; access_days_left: number | null;
     timezone: string; max_file_mb: number; max_pages: number; confidence_threshold: string; staff_confirm_limit: number | null; llm_enabled: boolean;
   }[]>`
     select m.role, o.id organization_id, o.name organization_name, p.display_name, o.is_demo,
+           o.access_until, o.is_trial, (o.access_until is null or o.access_until > now()) access_open,
+           greatest(0, ceil(extract(epoch from o.access_until - now()) / 86400))::int access_days_left,
            s.timezone, s.max_file_mb, s.max_pages, s.confidence_threshold, s.staff_confirm_limit, s.llm_enabled
       from organizations o
       join organization_members m on m.organization_id = o.id and m.user_id = ${session.id} and m.is_active
@@ -50,6 +60,10 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     displayName: row.display_name,
     isDemo: row.is_demo,
     isAnonymous: session.isAnonymous,
+    accessUntil: row.access_until,
+    isTrial: row.is_trial,
+    accessOpen: row.access_open,
+    accessDaysLeft: row.access_days_left,
     settings: {
       timezone: row.timezone,
       maxFileMb: row.max_file_mb,
