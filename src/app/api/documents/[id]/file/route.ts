@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /**
- * 書類のファイル（原本）。?preview=1 で画像の表示用 PNG（座標の基準）。
+ * 書類のファイル（原本）。?preview=1 で画像の表示用の画像（座標の基準。JPEG、古いものは PNG）。
  * 利用者が RLS 付きでその書類を読めたときだけ返す（別の組織の書類は「見つかりません」）。
  * 表示はアプリの中だけ：ダウンロードではなく inline、スクリプトを動かさない（CSP sandbox）、キャッシュは本人の端末だけ。
  */
@@ -23,8 +23,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const path = preview ? doc.preview_path : doc.storage_path;
   if (!path) return new Response("Not Found", { status: 404 });
   const body = await getFile(path);
-  const type = preview ? "image/png" : doc.mime_type;
-  const name = encodeURIComponent(preview ? doc.filename.replace(/\.[^.]+$/, "") + "_preview.png" : doc.filename);
+  // 表示用の画像は、保存した時期により PNG か JPEG（中身の先頭で見分ける）
+  const previewJpeg = preview && body[0] === 0xff && body[1] === 0xd8;
+  const type = preview ? (previewJpeg ? "image/jpeg" : "image/png") : doc.mime_type;
+  const name = encodeURIComponent(preview ? doc.filename.replace(/\.[^.]+$/, "") + (previewJpeg ? "_preview.jpg" : "_preview.png") : doc.filename);
   return new Response(new Uint8Array(body), {
     headers: {
       "content-type": type,
