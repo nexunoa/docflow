@@ -13,6 +13,13 @@ function positiveInt(name: string, fallback: number, max = Number.MAX_SAFE_INTEG
 }
 
 export const serverEnv = {
+  /**
+   * デモ（「デモを試す」と見本の組織）を使うか。お客さま用の環境では DEMO_ENABLED=false にする。
+   * false のとき：デモの入口を出さない・トップはログイン画面へ・本番のビルドで見本の組織とデモの元データを作らない。
+   */
+  get demoEnabled() {
+    return process.env.DEMO_ENABLED !== "false";
+  },
   get databaseUrl() {
     return required("DATABASE_URL");
   },

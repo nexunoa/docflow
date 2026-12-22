@@ -21,7 +21,8 @@
     "prebuild": "node scripts/dev/copy-pdf-worker.mjs",
     "demo:generate": "tsx scripts/demo/generate-documents.ts",
     "demo:process": "tsx --conditions=react-server scripts/demo/process-documents.ts",
-    "demo:evaluate": "tsx --conditions=react-server scripts/demo/evaluate.ts"
+    "demo:evaluate": "tsx --conditions=react-server scripts/demo/evaluate.ts",
+    "ops": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/ops/org.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.12.0",

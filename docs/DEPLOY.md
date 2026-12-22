@@ -58,6 +58,27 @@ GitHub Pages では動きません（サーバーと DB が必要です）。デ
 - `DATABASE_URL` に Supabase の **Transaction pooler**（ポート 6543）、`DATABASE_URL_UNPOOLED` に **Session pooler**（ポート 5432）の接続文字列を登録します。`vercel.json` の `regions` は `hnd1`（東京）に変えてください。
 - 書類のファイルを Supabase Storage に置きたい場合だけ、非公開のバケット `documents` を作り、`SUPABASE_URL` と `SUPABASE_SERVICE_ROLE_KEY`（強い権限を持つ秘密の値。`NEXT_PUBLIC_` を付けない）を登録します。登録しなければ DB の非公開の表に保存します。
 
+## お客さまに提供する（公開デモとは別の環境）
+
+公開デモ（誰でも「デモを試す」で入れる）と、お客さまの書類を預かる環境は分けます。デモの負荷や不具合がお客さまに影響せず、見本の組織（共通のパスワード）もお客さまのデータベースに入りません。
+
+1. 上の「1. 最小の公開」と同じ手順で、**別の Vercel プロジェクト**と**別の Neon のデータベース**を作る。
+2. Environment Variables に `DEMO_ENABLED=false` と `CRON_SECRET` を登録する（`SEED_LOGIN_PASSWORD` は不要）。トップはログイン画面になり、デモの入口は出ません。
+3. お客さまの組織は、手元のパソコンからスクリプトで作る（`.env.local` の `DATABASE_URL` を、お客さま用のデータベースの接続文字列にしておく）。
+
+```bash
+npm run ops -- create --name "株式会社〇〇" --admin-email taro@example.com --admin-name "山田 太郎"   # 2週間のお試し（--trial-days で変更、0 は期限なし）
+npm run ops -- list                                    # 組織の一覧と期限
+npm run ops -- extend --org <組織ID> --until 2027-03-31  # 契約したら期限を延ばす（--none で期限なし）
+npm run ops -- usage --month 2026-12                   # 組織ごとの書類・ページ・AI のトークン（請求の確認用）
+npm run ops -- export --org <組織ID> --out ./控え.zip    # 全データの書き出し（画面の「すべてのデータを書き出す」と同じ）
+npm run ops -- delete --org <組織ID> --confirm "<組織名>" # 解約後の削除（元に戻せません。先に export）
+```
+
+- 初期パスワードは作ったときに1回だけ表示します。お客さまに伝え、メニューの「パスワードの変更」で変えてもらいます。メンバーの追加・パスワードの再設定は、お客さまの管理者が「設定 → メンバー」で行えます。
+- 利用期限を過ぎた組織は、アップロード・修正・確定・設定の変更ができなくなります（DB の関数が断る）。閲覧と出力、管理者の「すべてのデータを書き出す」（原本と CSV の ZIP）はできます。期限を過ぎた組織の書類は外部の AI に送りません。
+- 画像の表示用のコピーは JPEG で保存します（PNG だと写真1枚で 10MB 近くになるため）。それでも原本と表示用のコピーは DB に入るので、Neon の無料プランの容量（0.5GB）は、写真の書類なら数百件で足りなくなります。お客さまの環境では、有料のプランか、ファイルを Supabase Storage に置く設定（下の「Supabase を使う場合」）にしてください。
+
 ## 環境変数の一覧
 
 [.env.example](../.env.example) を参照してください。すべてサーバー専用です（`NEXT_PUBLIC_` は使いません）。

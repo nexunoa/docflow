@@ -70,3 +70,10 @@ export function formatMonth(key: string, withYear = false): string {
   const [y, m] = key.split("-").map(Number);
   return withYear ? `${y}年${m}月` : `${m}月`;
 }
+
+/** 利用期限の表示。日本時間の日の終わり（翌日 0:00）なら、その日付だけ（「2027/03/31」） */
+export function formatUntil(value: Date): string {
+  const jst = new Date(value.getTime() + 9 * 3600_000);
+  if (jst.getUTCHours() === 0 && jst.getUTCMinutes() === 0 && jst.getUTCSeconds() === 0) return formatDate(new Date(value.getTime() - 1));
+  return formatDateTimeFull(value);
+}

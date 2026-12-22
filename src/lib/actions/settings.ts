@@ -76,3 +76,21 @@ export async function addMember(input: z.input<typeof addSchema>): Promise<Actio
   revalidatePath("/settings");
   return { ok: true };
 }
+
+const resetSchema = z.object({
+  userId: uuidSchema,
+  password: z.string().min(10, "パスワードは10文字以上にしてください").max(200),
+});
+
+/** 管理者が、メンバーのパスワードを再設定する（忘れたとき用。その人のログインはすべて切れる） */
+export async function resetMemberPassword(input: z.input<typeof resetSchema>): Promise<ActionResult> {
+  const user = await requireUser();
+  if (!can.settings(user.role)) return NO_PERMISSION;
+  if (user.isDemo) return { ok: false, error: "デモ環境ではパスワードを変更できません" };
+  const v = validate(resetSchema, input);
+  if (!v.ok) return v.result;
+  const hash = await hashPassword(v.data.password);
+  const r = await run(() => asCurrentUser((tx) => tx`select admin_reset_password(${v.data.userId}, ${hash})`));
+  if (!r.ok) return r.result;
+  return { ok: true };
+}

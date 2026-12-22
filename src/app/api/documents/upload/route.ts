@@ -18,6 +18,7 @@ export async function POST(request: Request) {
   const user = await getCurrentUser();
   if (!user) return Response.json({ error: "ログインしてください" }, { status: 401 });
   if (!can.upload(user.role)) return Response.json({ error: "アップロードする権限がありません" }, { status: 403 });
+  if (!user.accessOpen) return Response.json({ error: "利用期限が過ぎているため、アップロードできません（閲覧と書き出しはできます）" }, { status: 403 });
   if (!(await demoUploadAllowed(user))) {
     return Response.json({ error: "デモ環境では1時間にアップロードできる数に上限があります。しばらくしてからお試しください" }, { status: 429 });
   }

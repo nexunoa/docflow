@@ -57,9 +57,14 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   "document.processed": "読取完了",
   "document.failed": "読取失敗",
   "export.create": "出力",
+  "export.full": "全データの書き出し",
   "member.add": "メンバー追加",
   "member.update": "メンバー変更",
+  "member.password_reset": "パスワード再設定",
+  "member.password_change": "パスワード変更",
   "settings.update": "設定変更",
+  "organization.create": "利用開始",
+  "organization.access": "利用期限の変更",
 };
 
 /** 役割ごとにできること（画面の出し分け。最終的な判断は DB の関数と RLS） */

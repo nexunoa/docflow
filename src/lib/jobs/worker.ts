@@ -11,7 +11,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { aiEnv } from "@/lib/env";
 import { analyzePages, readDocument, type UsageEntry } from "@/lib/extraction/pipeline";
-import { ImageInspectError } from "@/lib/extraction/image";
+import { ImageInspectError, previewForStorage } from "@/lib/extraction/image";
 import { LlmError } from "@/lib/extraction/llm/anthropic";
 import { ocrProvider } from "@/lib/extraction/ocr";
 import { OcrError } from "@/lib/extraction/ocr/types";
@@ -92,7 +92,9 @@ export async function processJob(job: ClaimedJob): Promise<"succeeded" | "retry"
   const usage: UsageEntry[] = [];
   try {
     const [doc] = await sql<{ id: string; file_type: "pdf" | "png" | "jpeg" | "webp"; storage_path: string; preview_path: string | null; is_demo: boolean; llm_enabled: boolean }[]>`
-      select d.id, d.file_type, d.storage_path, d.preview_path, o.is_demo, s.llm_enabled
+      select d.id, d.file_type, d.storage_path, d.preview_path, o.is_demo,
+             -- 利用期限を過ぎた組織の書類は外部の AI に送らない（費用が出ないように）
+             s.llm_enabled and (o.access_until is null or o.access_until > now()) llm_enabled
         from documents d join organizations o on o.id = d.organization_id
         join organization_settings s on s.organization_id = d.organization_id
        where d.id = ${job.document_id} and d.organization_id = ${job.organization_id}`;
@@ -114,7 +116,10 @@ export async function processJob(job: ClaimedJob): Promise<"succeeded" | "retry"
         const read = await readDocument(new Uint8Array(bytes), doc.file_type);
         usage.push(...read.usage);
         pages = read.pages;
-        if (read.preview) previewPath = await putFile(read.preview.png, "image/png");
+        if (read.preview) {
+          const jpeg = await previewForStorage(read.preview.png);
+          previewPath = await putFile(jpeg.bytes, jpeg.mimeType);
+        }
       }
       // デモ環境の書類は外部の AI に送らない
       const analyzed = await analyzePages(pages, {

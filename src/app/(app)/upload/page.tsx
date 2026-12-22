@@ -13,12 +13,16 @@ export default async function UploadPage() {
   return (
     <Page>
       <PageHeader title="アップロード" />
+      {!user.accessOpen ? (
+        <p className="rounded-md border bg-card px-5 py-6 text-sm text-muted-foreground">利用期限が過ぎているため、アップロードできません。これまでの書類の閲覧と出力はできます。</p>
+      ) : (
       <UploadPanel
         maxBytes={maxFileBytes(user)}
         maxPages={user.settings.maxPages}
         isDemo={user.isDemo}
         llmActive={llmActive}
       />
+      )}
     </Page>
   );
 }

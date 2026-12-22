@@ -62,6 +62,7 @@ export async function signInWithPassword(input: z.infer<typeof loginSchema>): Pr
 /** デモを開始する：訪問者専用のデモ組織（書類を丸ごと複製）を作り、選んだ役割の利用者としてログインする */
 export async function startDemo(persona: DemoPersona): Promise<SessionActionResult> {
   if (!DEMO_PERSONAS.includes(persona)) return { ok: false, error: "不正な操作です" };
+  if (!serverEnv.demoEnabled) return { ok: false, error: "この環境ではデモを使えません" };
   const current = await getCurrentUser();
   if (current?.isDemo) redirect("/dashboard");
   const byIp = `demo:ip:${await clientIp()}`;

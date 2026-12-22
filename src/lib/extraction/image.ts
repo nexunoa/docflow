@@ -60,3 +60,13 @@ export async function upscaleForOcr(img: { png: Buffer; width: number; height: n
   const png = await sharp(img.png).resize({ width, height, kernel: "lanczos3" }).png({ compressionLevel: 3 }).toBuffer();
   return { png, width, height };
 }
+
+/**
+ * 保存する表示用の画像（JPEG・品質 85）。大きさ（ピクセル）は整形した PNG と同じなので、座標はそのまま使える。
+ * 写真を PNG のまま保存すると1枚 10MB 近くになり、DB の容量をすぐに使い切るため、保存するときだけ JPEG にする。
+ * 読み取り（OCR）には、これまでどおり劣化のない PNG を使う。
+ */
+export async function previewForStorage(png: Buffer): Promise<{ bytes: Buffer; mimeType: "image/jpeg" }> {
+  const bytes = await sharp(png).jpeg({ quality: 85, mozjpeg: true }).toBuffer();
+  return { bytes, mimeType: "image/jpeg" };
+}
