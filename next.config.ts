@@ -22,7 +22,7 @@ const OCR_FILES = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // 読取（PDF の解析・画像の変換・OCR）はサーバーの Node.js でそのまま動かす（バンドルしない）
-  serverExternalPackages: ["pdfjs-dist", "tesseract.js", "tesseract.js-core", "@napi-rs/canvas", "sharp"],
+  serverExternalPackages: ["pdfjs-dist", "tesseract.js", "tesseract.js-core", "@napi-rs/canvas", "sharp", "exceljs"],
   // OCR の学習データ・WebAssembly・pdf.js の文字の対応表は動的に読み込むため、読取を動かす API の関数に明示して含める
   outputFileTracingIncludes: {
     "/api/**": OCR_FILES,
